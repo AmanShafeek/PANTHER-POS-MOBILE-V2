@@ -10,8 +10,10 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
+  withSpring,
   Easing,
 } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, router } from "expo-router";
@@ -19,8 +21,8 @@ import * as Haptics from "expo-haptics";
 import { useSidebar } from "@/context/SidebarContext";
 import Colors from "@/constants/colors";
 
-const SIDEBAR_WIDTH = 288;
-const DURATION = 260;
+const SIDEBAR_WIDTH = 290;
+const DURATION = 280;
 
 interface NavItem {
   id: string;
@@ -33,15 +35,15 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "index",         icon: "home",          label: "Dashboard",       path: "/(tabs)/index",     color: Colors.accent },
-  { id: "billing",       icon: "cart",          label: "Billing",         path: "/(tabs)/billing",   color: Colors.blue },
-  { id: "products",      icon: "cube",          label: "Products",        path: "/(tabs)/products",  color: Colors.purple },
-  { id: "customers",     icon: "people",        label: "Customers",       path: "/(tabs)/customers", color: Colors.green },
-  { id: "accounting",    icon: "calculator",    label: "Accounting",      path: "/accounting",       color: Colors.blue,  dividerBefore: true },
-  { id: "cash",          icon: "wallet",        label: "Cash / EOD",      path: "/cash",             color: Colors.purple },
-  { id: "reports",       icon: "bar-chart",     label: "Reports",         path: "/reports",          color: Colors.green },
-  { id: "notifications", icon: "notifications", label: "Notifications",   path: "/notifications",    color: Colors.red,   badge: 3, dividerBefore: true },
-  { id: "settings",      icon: "settings",      label: "Settings",        path: "",                  color: Colors.textSecondary },
+  { id: "index",         icon: "grid",          label: "Dashboard",     path: "/(tabs)/index",     color: Colors.accent },
+  { id: "billing",       icon: "receipt",       label: "Billing",       path: "/(tabs)/billing",   color: Colors.blue },
+  { id: "products",      icon: "cube",          label: "Products",      path: "/(tabs)/products",  color: Colors.purple },
+  { id: "customers",     icon: "people",        label: "Customers",     path: "/(tabs)/customers", color: Colors.green },
+  { id: "accounting",    icon: "stats-chart",   label: "Accounting",    path: "/accounting",       color: Colors.blue,  dividerBefore: true },
+  { id: "cash",          icon: "wallet",        label: "Cash / EOD",    path: "/cash",             color: Colors.purple },
+  { id: "reports",       icon: "bar-chart",     label: "Reports",       path: "/reports",          color: Colors.accent },
+  { id: "notifications", icon: "notifications", label: "Notifications", path: "/notifications",    color: Colors.red,   badge: 3, dividerBefore: true },
+  { id: "settings",      icon: "settings",      label: "Settings",      path: "",                  color: Colors.textSecondary },
 ];
 
 function NavRow({ item, isActive, onPress }: { item: NavItem; isActive: boolean; onPress: () => void }) {
@@ -50,14 +52,34 @@ function NavRow({ item, isActive, onPress }: { item: NavItem; isActive: boolean;
       onPress={onPress}
       style={({ pressed }) => [
         styles.navRow,
-        isActive && styles.navRowActive,
-        { opacity: pressed ? 0.75 : 1 },
+        { opacity: pressed ? 0.8 : 1 },
       ]}
     >
-      <View style={[styles.navIcon, { backgroundColor: isActive ? item.color + "25" : item.color + "15" }]}>
-        <Ionicons name={item.icon as any} size={19} color={isActive ? item.color : Colors.textSecondary} />
+      {isActive && (
+        <LinearGradient
+          colors={[item.color + "22", item.color + "08"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: 13 }]}
+        />
+      )}
+      {isActive && (
+        <View style={[styles.activeBar, { backgroundColor: item.color }]} />
+      )}
+      <View style={[
+        styles.navIcon,
+        { backgroundColor: isActive ? item.color + "28" : item.color + "12" },
+      ]}>
+        <Ionicons
+          name={item.icon as any}
+          size={18}
+          color={isActive ? item.color : Colors.textSecondary}
+        />
       </View>
-      <Text style={[styles.navLabel, isActive && { color: item.color, fontFamily: "DMSans_700Bold" }]}>
+      <Text style={[
+        styles.navLabel,
+        isActive && { color: item.color, fontFamily: "DMSans_600SemiBold" },
+      ]}>
         {item.label}
       </Text>
       {item.badge != null && (
@@ -65,7 +87,9 @@ function NavRow({ item, isActive, onPress }: { item: NavItem; isActive: boolean;
           <Text style={styles.badgeText}>{item.badge}</Text>
         </View>
       )}
-      {isActive && <View style={[styles.activeBar, { backgroundColor: item.color }]} />}
+      {isActive && (
+        <Ionicons name="chevron-forward" size={13} color={item.color + "80"} />
+      )}
     </Pressable>
   );
 }
@@ -79,11 +103,11 @@ export function MenuButton({ style }: { style?: object }) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         toggleSidebar();
       }}
-      style={[styles.menuBtn, style]}
+      style={({ pressed }) => [styles.menuBtn, style, { opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.menuLine} />
-      <View style={[styles.menuLine, { width: 14 }]} />
-      <View style={[styles.menuLine, { width: 18 }]} />
+      <View style={[styles.menuLine, { width: 12 }]} />
+      <View style={[styles.menuLine, { width: 16 }]} />
     </Pressable>
   );
 }
@@ -97,9 +121,16 @@ export function Sidebar() {
   const backdropOpacity = useSharedValue(0);
 
   useEffect(() => {
-    const easing = isOpen ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic);
-    translateX.value = withTiming(isOpen ? 0 : -SIDEBAR_WIDTH, { duration: DURATION, easing });
-    backdropOpacity.value = withTiming(isOpen ? 1 : 0, { duration: DURATION });
+    if (isOpen) {
+      translateX.value = withSpring(0, { damping: 22, stiffness: 200 });
+      backdropOpacity.value = withTiming(1, { duration: DURATION });
+    } else {
+      translateX.value = withTiming(-SIDEBAR_WIDTH, {
+        duration: 220,
+        easing: Easing.in(Easing.cubic),
+      });
+      backdropOpacity.value = withTiming(0, { duration: 200 });
+    }
   }, [isOpen]);
 
   const drawerStyle = useAnimatedStyle(() => ({
@@ -127,9 +158,9 @@ export function Sidebar() {
   }
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={isOpen ? "auto" : "none"}>
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: isOpen ? "auto" : "none" }]}>
       {/* Backdrop */}
-      <Animated.View style={[styles.backdrop, backdropStyle]} pointerEvents={isOpen ? "auto" : "none"}>
+      <Animated.View style={[styles.backdrop, backdropStyle, { pointerEvents: isOpen ? "auto" : "none" }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={closeSidebar} />
       </Animated.View>
 
@@ -138,32 +169,51 @@ export function Sidebar() {
         style={[styles.drawer, drawerStyle, { paddingTop: topPad, paddingBottom: bottomPad }]}
         pointerEvents="auto"
       >
+        {/* Top gradient band */}
+        <LinearGradient
+          colors={[Colors.accent + "14", "transparent"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.drawerTopGrad}
+        />
+
         {/* Header */}
         <View style={styles.drawerHeader}>
           <View style={styles.brandRow}>
-            <View style={styles.brandIcon}>
-              <Ionicons name="flash" size={16} color={Colors.textInverse} />
-            </View>
+            <LinearGradient
+              colors={[Colors.accent, Colors.accentDim]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.brandIcon}
+            >
+              <Ionicons name="flash" size={15} color="#000" />
+            </LinearGradient>
             <View>
               <Text style={styles.brandName}>PantherPOS</Text>
-              <Text style={styles.brandSub}>Mobile</Text>
+              <Text style={styles.brandSub}>Point of Sale</Text>
             </View>
           </View>
-          <Pressable onPress={closeSidebar} style={styles.closeBtn}>
-            <Ionicons name="close" size={20} color={Colors.textMuted} />
+          <Pressable
+            onPress={closeSidebar}
+            style={({ pressed }) => [styles.closeBtn, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Ionicons name="close" size={18} color={Colors.textMuted} />
           </Pressable>
         </View>
 
         {/* Business Card */}
         <View style={styles.businessCard}>
           <View style={styles.businessAvatar}>
-            <Text style={styles.businessAvatarText}>P</Text>
+            <Text style={styles.businessAvatarText}>PS</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.businessName}>Panther Store</Text>
-            <Text style={styles.businessSub}>GSTIN: 29ABCDE1234F1Z5</Text>
+            <Text style={styles.bizName}>Panther Store</Text>
+            <Text style={styles.bizSub}>GSTIN: 29ABCDE1234F1Z5</Text>
           </View>
-          <View style={styles.sessionDot} />
+          <View style={styles.onlineBadge}>
+            <View style={styles.onlineDot} />
+            <Text style={styles.onlineText}>Live</Text>
+          </View>
         </View>
 
         {/* Nav Items */}
@@ -196,7 +246,7 @@ export function Sidebar() {
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.62)",
+    backgroundColor: "rgba(0,0,0,0.7)",
   },
   drawer: {
     position: "absolute",
@@ -204,16 +254,23 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: SIDEBAR_WIDTH,
-    backgroundColor: Colors.bgCard,
+    backgroundColor: "#0E0E16",
     borderRightWidth: 1,
     borderRightColor: Colors.borderLight,
+  },
+  drawerTopGrad: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 200,
   },
   drawerHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 18,
-    paddingTop: 8,
+    paddingTop: 10,
     paddingBottom: 14,
   },
   brandRow: {
@@ -222,10 +279,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   brandIcon: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: 10,
-    backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -233,7 +289,7 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_700Bold",
     fontSize: 15,
     color: Colors.textPrimary,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   },
   brandSub: {
     fontFamily: "DMSans_400Regular",
@@ -241,9 +297,9 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
   },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     backgroundColor: Colors.bgElevated,
     alignItems: "center",
     justifyContent: "center",
@@ -252,47 +308,65 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginHorizontal: 12,
-    marginBottom: 14,
-    backgroundColor: Colors.bgElevated,
-    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: Colors.bgCard,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: Colors.border,
     padding: 12,
     gap: 10,
   },
   businessAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     backgroundColor: Colors.accentSoft,
+    borderWidth: 1,
+    borderColor: Colors.accent + "35",
     alignItems: "center",
     justifyContent: "center",
   },
   businessAvatarText: {
     fontFamily: "DMSans_700Bold",
-    fontSize: 16,
+    fontSize: 14,
     color: Colors.accent,
+    letterSpacing: -0.5,
   },
-  businessName: {
+  bizName: {
     fontFamily: "DMSans_600SemiBold",
     fontSize: 13,
     color: Colors.textPrimary,
   },
-  businessSub: {
+  bizSub: {
     fontFamily: "DMSans_400Regular",
     fontSize: 10,
     color: Colors.textMuted,
     marginTop: 1,
   },
-  sessionDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  onlineBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: Colors.greenSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 20,
+  },
+  onlineDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: Colors.green,
+  },
+  onlineText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 10,
+    color: Colors.green,
   },
   navList: {
     flex: 1,
     paddingHorizontal: 8,
+    paddingTop: 2,
   },
   navDivider: {
     height: 1,
@@ -304,14 +378,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 12,
-    gap: 12,
-    position: "relative",
+    paddingVertical: 11,
+    borderRadius: 13,
+    gap: 11,
+    marginBottom: 1,
     overflow: "hidden",
+    position: "relative",
   },
-  navRowActive: {
-    backgroundColor: Colors.bgHighlight,
+  activeBar: {
+    position: "absolute",
+    left: 0,
+    top: 8,
+    bottom: 8,
+    width: 3,
+    borderRadius: 2,
   },
   navIcon: {
     width: 36,
@@ -338,14 +418,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: Colors.white,
   },
-  activeBar: {
-    position: "absolute",
-    left: 0,
-    top: 8,
-    bottom: 8,
-    width: 3,
-    borderRadius: 2,
-  },
   drawerFooter: {
     paddingHorizontal: 18,
     paddingVertical: 14,
@@ -361,9 +433,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   serverDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: Colors.green,
   },
   serverText: {
