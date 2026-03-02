@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 const DENOMINATIONS = [
   { value: 500, label: "₹500" },
@@ -105,7 +106,7 @@ export default function CashScreen() {
             <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
           </Pressable>
           <Text style={styles.headerTitle}>Cash Management</Text>
-          <View style={{ width: 24 }} />
+          <MenuButton />
         </View>
 
         {/* KPI Bar */}

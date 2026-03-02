@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 type AlertCategory = "All" | "Inventory" | "Financial" | "Compliance";
 
@@ -108,9 +109,12 @@ export default function NotificationsScreen() {
             </View>
           )}
         </View>
-        <Pressable onPress={markAllRead}>
-          <Text style={styles.markAllText}>Mark all</Text>
-        </Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Pressable onPress={markAllRead}>
+            <Text style={styles.markAllText}>Mark all</Text>
+          </Pressable>
+          <MenuButton />
+        </View>
       </View>
 
       {/* Search */}

@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 interface Customer {
   id: string;
@@ -127,7 +128,8 @@ export default function CustomersScreen() {
     <View style={[styles.container, { paddingBottom: bottomPad }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
-        <View>
+        <MenuButton />
+        <View style={{ flex: 1, paddingHorizontal: 14 }}>
           <Text style={styles.headerTitle}>Customers</Text>
           <Text style={styles.headerSub}>{CUSTOMERS.length} total contacts</Text>
         </View>

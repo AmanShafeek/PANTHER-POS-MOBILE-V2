@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 const REPORTS = [
   { id: "R01", icon: "bar-chart", label: "Sales Report", desc: "Daily, weekly, monthly breakdown", color: Colors.accent },
@@ -56,9 +57,7 @@ export default function ReportsScreen() {
             <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
           </Pressable>
           <Text style={styles.headerTitle}>Reports</Text>
-          <Pressable onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}>
-            <Ionicons name="share-outline" size={22} color={Colors.textSecondary} />
-          </Pressable>
+          <MenuButton />
         </View>
 
         {/* Period Selector */}

@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 interface MenuItemProps {
   icon: string;
@@ -60,8 +61,11 @@ export default function MoreScreen() {
   return (
     <View style={[styles.container, { paddingBottom: bottomPad }]}>
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
-        <Text style={styles.headerTitle}>More</Text>
-        <Text style={styles.headerSub}>Tools & settings</Text>
+        <MenuButton style={{ marginRight: 14 }} />
+        <View>
+          <Text style={styles.headerTitle}>More</Text>
+          <Text style={styles.headerSub}>Tools & settings</Text>
+        </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
@@ -165,6 +169,8 @@ export default function MoreScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingBottom: 16,
   },

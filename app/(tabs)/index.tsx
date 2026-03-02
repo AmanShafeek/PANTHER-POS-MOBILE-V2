@@ -13,6 +13,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 interface KPICardProps {
   label: string;
@@ -139,7 +140,8 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
+          <MenuButton />
+          <View style={{ flex: 1, paddingHorizontal: 14 }}>
             <Text style={styles.greeting}>Good morning</Text>
             <Text style={styles.businessName}>Panther Store</Text>
           </View>

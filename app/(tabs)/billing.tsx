@@ -15,6 +15,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import Colors from "@/constants/colors";
+import { MenuButton } from "@/components/Sidebar";
 
 interface Product {
   id: string;
@@ -157,7 +158,8 @@ export default function BillingScreen() {
     <View style={[styles.container, { paddingBottom: bottomPad }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
-        <View>
+        <MenuButton />
+        <View style={{ flex: 1, paddingHorizontal: 14 }}>
           <Text style={styles.headerTitle}>New Bill</Text>
           <Text style={styles.headerSub}>Tap products to add to cart</Text>
         </View>

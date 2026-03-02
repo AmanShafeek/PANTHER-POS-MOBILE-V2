@@ -9,25 +9,30 @@ import { queryClient } from "@/lib/query-client";
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from "@expo-google-fonts/dm-sans";
 import Colors from "@/constants/colors";
 import { StatusBar } from "expo-status-bar";
+import { SidebarProvider } from "@/context/SidebarContext";
+import { Sidebar } from "@/components/Sidebar";
 
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: Colors.bg },
-        animation: "slide_from_right",
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="accounting" options={{ headerShown: false, animation: "slide_from_bottom" }} />
-      <Stack.Screen name="cash" options={{ headerShown: false, animation: "slide_from_bottom" }} />
-      <Stack.Screen name="reports" options={{ headerShown: false, animation: "slide_from_bottom" }} />
-      <Stack.Screen name="notifications" options={{ headerShown: false, animation: "slide_from_bottom" }} />
-      <Stack.Screen name="checkout" options={{ headerShown: false, animation: "slide_from_bottom" }} />
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: Colors.bg },
+          animation: "slide_from_right",
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="accounting" options={{ headerShown: false, animation: "slide_from_bottom" }} />
+        <Stack.Screen name="cash" options={{ headerShown: false, animation: "slide_from_bottom" }} />
+        <Stack.Screen name="reports" options={{ headerShown: false, animation: "slide_from_bottom" }} />
+        <Stack.Screen name="notifications" options={{ headerShown: false, animation: "slide_from_bottom" }} />
+        <Stack.Screen name="checkout" options={{ headerShown: false, animation: "slide_from_bottom" }} />
+      </Stack>
+      <Sidebar />
+    </>
   );
 }
 
@@ -52,8 +57,10 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={{ flex: 1 }}>
           <KeyboardProvider>
-            <StatusBar style="light" />
-            <RootLayoutNav />
+            <SidebarProvider>
+              <StatusBar style="light" />
+              <RootLayoutNav />
+            </SidebarProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
