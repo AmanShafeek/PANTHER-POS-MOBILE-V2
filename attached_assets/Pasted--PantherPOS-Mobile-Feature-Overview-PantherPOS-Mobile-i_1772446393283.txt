@@ -1,0 +1,160 @@
+## PantherPOS Mobile – Feature Overview
+
+PantherPOS Mobile is the companion app to the desktop POS, designed for fast, thumb-friendly daily operations with a premium dark UI. This document explains the key features and screens available in the mobile app.
+
+---
+
+## Home
+
+- **Business snapshot**: Compact cards showing today’s sales, bill count, and key health indicators.
+- **Quick navigation**: Drawer menu access to Billing, Products, Customers, Accounting, Cash/EOD, Reports, Marketing, Notifications, Settings, and more.
+
+---
+
+## Billing
+
+- **High-speed cart**: Fuzzy product search, tap-to-add, and quantity steppers optimized for mobile.
+- **Customer linking**: Attach a customer to the current bill for credits and CRM analytics.
+- **Discounts & notes**: Bill-level discount (₹ or %) and order notes with quick-access chips.
+- **Responsive layout**:
+  - **Phone**: Product grid with a persistent bottom cart bar and a slide-up cart review sheet.
+  - **Tablet**: Two-panel layout with products on the left and a fixed “Shopping Cart” column on the right.
+- **Tax-aware totals**: Subtotal, GST, discount, and final payable clearly presented before checkout.
+- **Payment flow**: Checkout / Collect actions that hand off to the payment screen.
+
+---
+
+## Products
+
+- **Inventory browser**: Fast product grid/list with support for groups, stock details, and pricing.
+- **Search & filters**: Text search and group-based filtering to quickly locate SKUs.
+- **Grid / list toggle**: Switch between a visual card grid and dense list for high-volume operations.
+- **Pull-to-refresh**: Native swipe-down refresh wired to desktop inventory sync.
+- **Product actions**: Edit product, delete, record shrinkage/loss, and open details from each row.
+
+---
+
+## Customers (CRM Workspace)
+
+- **Customer directory**: Scrollable list of all customers with avatars, phone labels, points, and dues.
+- **Search**: Live search by name or phone, with inline clear/add buttons.
+- **Segments**:
+  - **All**: Show all customers.
+  - **With Dues**: Only customers who have an outstanding balance.
+- **KPI bar**: Horizontal cards for total customers, total credit outstanding, and count of debtors.
+- **Customer profiles**:
+  - Name, phone, email, address fields.
+  - One-tap call button where a phone number is present.
+- **Credit tracking & ledger**:
+  - Per-customer “Statement of Accounts” modal with running ledger entries.
+  - Record manual payments directly from the ledger view.
+  - PDF export of the statement, shareable via native share sheet.
+
+---
+
+## Accounting
+
+- **Quick actions**:
+  - Record Expense (navigates to expense entry).
+  - All Vouchers (navigate to full voucher list).
+- **Accounting tools**:
+  - Chart of Accounts.
+  - Balance Sheet.
+  - Trial Balance.
+  - Tally Sync shortcut.
+- **Key indicators**:
+  - Cash and bank balances.
+  - Receivables and payables.
+  - Net income, expenses, assets, and liabilities (via desktop ledger data).
+- **Period selector**:
+  - **MTD** (Month-to-date).
+  - **QTD** (Quarter-to-date).
+  - **YTD** (Year-to-date).
+- **Recent vouchers**:
+  - Latest vouchers list with type, date, and amount, plus a shortcut to the Vouchers screen.
+- **Pull-to-refresh**: Swipe down to refetch accounts and voucher summary from the hub.
+
+---
+
+## Cash Management / End of Day
+
+- **Drawer sessions**:
+  - Open a cash session with an opening balance.
+  - Track cash sales, drops, payouts, and closing balance.
+- **Session overview**:
+  - “In Hand” cash, today’s net variance, and session count KPI cards.
+  - Manage Session card showing opening balance, sales, expected cash, and variance.
+- **Operations**:
+  - Record drops (cash removed from drawer).
+  - Record payouts (cash expenses) with optional notes.
+  - Finalize & close a session with variance calculation.
+- **Cash counting calculator**:
+  - Denomination-based entry (₹500 → ₹1).
+  - Auto-calculated cash total with a one-tap “Apply to Closing Balance”.
+- **Session history**:
+  - List of closed sessions with open/close amounts and variance tags.
+  - Session PDF export for audits (shareable as a report).
+- **Pull-to-refresh**: Swipe down to reload sessions and transactions.
+
+---
+
+## Reports
+
+- **Mobile-optimized report hub**:
+  - Access key business reports (sales, profit & loss, GST, etc.) from a single screen.
+- **Filters & periods**:
+  - Simple date/period pickers, pre-sets, and filter chips.
+- **Visual summaries**:
+  - Optional charts for quick trend visualization (where supported).
+- **Tabular data**:
+  - Clean, scrollable cards for report tables, tuned for small screens.
+- **PDF export**:
+  - Generate shareable PDFs for selected reports for accountants or auditors.
+
+---
+
+## Marketing
+
+- **Marketing suite** overview with:
+  - KPIs for campaigns, reach, and conversions (where data is available).
+  - Tool grid for actions like broadcast messages, offer creation, and campaign management.
+- **Tool search**:
+  - Search bar to quickly find a specific marketing tool by name.
+
+---
+
+## Notifications & Alerts
+
+- **Unified alert center**:
+  - Inventory, financial, and compliance alerts in one clean feed.
+- **Filters & search**:
+  - Filter chips (All, Inventory, Financial, Compliance).
+  - Search by text to narrow down alerts.
+- **Rich notification cards**:
+  - Color-coded categories, icons, titles, message preview, and timestamps.
+  - One-tap read/dismiss and “Mark all” actions.
+
+---
+
+## Settings & System Integration
+
+- **Server connection**:
+  - Connect to the desktop PantherPOS hub via local network.
+- **Theme & appearance**:
+  - Premium dark mode by default, with consistent card and spacing system.
+- **Hardware-friendly workflows**:
+  - Flows designed to work smoothly alongside barcode scanners, cash drawers, and printers managed by the desktop hub.
+
+---
+
+## AI Assistant (Mobile)
+
+- **On-device AI integration**:
+  - Context-aware commands for billing, reports, and queries (via the desktop AI engine).
+- **Natural language operations**:
+  - “Show today’s profit”, “How many bills so far?”, “Open cash drawer report”, etc.
+
+---
+
+PantherPOS Mobile brings the full power of the desktop POS to phones and tablets, while staying optimized for quick daily use by cashiers, managers, and business owners on the go.
+
