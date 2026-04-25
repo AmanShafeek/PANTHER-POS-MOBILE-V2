@@ -8,12 +8,14 @@ import {
   TextInput,
   Platform,
   RefreshControl,
+  Modal,
+  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import { MenuButton } from "@/components/Sidebar";
 
 const DENOMINATIONS = [
@@ -36,50 +38,52 @@ interface ClosedSession {
   sales: number;
   variance: number;
 }
-
-const SESSIONS: ClosedSession[] = [
-  { id: "S001", date: "01 Mar 2026", open: 2000, close: 8500, sales: 6800, variance: -300 },
-  { id: "S002", date: "28 Feb 2026", open: 1500, close: 9200, sales: 8000, variance: -300 },
-  { id: "S003", date: "27 Feb 2026", open: 2000, close: 11400, sales: 9600, variance: -200 },
-  { id: "S004", date: "26 Feb 2026", open: 2500, close: 7800, sales: 5700, variance: 600 },
-];
-
-function DenomRow({ denom, count, onChange }: {
-  denom: typeof DENOMINATIONS[0];
-  count: string;
-  onChange: (v: string) => void;
-}) {
-  const total = (parseInt(count) || 0) * denom.value;
-  return (
-    <View style={styles.denomRow}>
-      <Text style={styles.denomLabel}>{denom.label}</Text>
-      <View style={styles.denomCenter}>
-        <Pressable
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(String(Math.max(0, (parseInt(count) || 0) - 1))); }}
-          style={styles.denomBtn}
-        >
-          <Ionicons name="remove" size={14} color={Colors.textPrimary} />
-        </Pressable>
-        <TextInput
-          value={count}
-          onChangeText={onChange}
-          keyboardType="numeric"
-          style={styles.denomInput}
-          selectTextOnFocus
-        />
-        <Pressable
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(String((parseInt(count) || 0) + 1)); }}
-          style={[styles.denomBtn, { backgroundColor: Colors.accentSoft }]}
-        >
-          <Ionicons name="add" size={14} color={Colors.accent} />
-        </Pressable>
-      </View>
-      <Text style={styles.denomTotal}>{total > 0 ? `₹${total}` : "—"}</Text>
-    </View>
-  );
-}
-
 export default function CashScreen() {
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
+  const SESSIONS: ClosedSession[] = [
+    { id: "S001", date: "01 Mar 2026", open: 2000, close: 8500, sales: 6800, variance: -300 },
+    { id: "S002", date: "28 Feb 2026", open: 1500, close: 9200, sales: 8000, variance: -300 },
+    { id: "S003", date: "27 Feb 2026", open: 2000, close: 11400, sales: 9600, variance: -200 },
+    { id: "S004", date: "26 Feb 2026", open: 2500, close: 7800, sales: 5700, variance: 600 },
+  ];
+
+  function DenomRow({ denom, count, onChange }: {
+    denom: typeof DENOMINATIONS[0];
+    count: string;
+    onChange: (v: string) => void;
+  }) {
+    const total = (parseInt(count) || 0) * denom.value;
+    return (
+      <View style={styles.denomRow}>
+        <Text style={styles.denomLabel}>{denom.label}</Text>
+        <View style={styles.denomCenter}>
+          <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(String(Math.max(0, (parseInt(count) || 0) - 1))); }}
+            style={styles.denomBtn}
+          >
+            <Ionicons name="remove" size={14} color={Colors.textPrimary} />
+          </Pressable>
+          <TextInput
+            value={count}
+            onChangeText={onChange}
+            keyboardType="numeric"
+            style={styles.denomInput}
+            selectTextOnFocus
+          />
+          <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(String((parseInt(count) || 0) + 1)); }}
+            style={[styles.denomBtn, { backgroundColor: Colors.accentSoft }]}
+          >
+            <Ionicons name="add" size={14} color={Colors.accent} />
+          </Pressable>
+        </View>
+        <Text style={styles.denomTotal}>{total > 0 ? `₹${total}` : "—"}</Text>
+      </View>
+    );
+  }
+
+
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -88,6 +92,34 @@ export default function CashScreen() {
   );
   const [activeTab, setActiveTab] = useState<"session" | "calculator" | "history">("session");
   const [refreshing, setRefreshing] = useState(false);
+  const [cashModalType, setCashModalType] = useState<"drop" | "payout" | null>(null);
+  const [cashAmount, setCashAmount] = useState("");
+  const [cashNote, setCashNote] = useState("");
+  const [cashEntries, setCashEntries] = useState<{ type: string; amount: number; note: string; time: string }[]>([]);
+
+  const totalDrops = cashEntries.filter(e => e.type === "drop").reduce((a, e) => a + e.amount, 0);
+  const totalPayouts = cashEntries.filter(e => e.type === "payout").reduce((a, e) => a + e.amount, 0);
+
+  function handleCashEntry() {
+    const amount = parseFloat(cashAmount);
+    if (!amount || amount <= 0) {
+      Alert.alert("Invalid", "Enter a valid amount greater than 0.");
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCashEntries(prev => [
+      ...prev,
+      {
+        type: cashModalType || "drop",
+        amount,
+        note: cashNote.trim() || (cashModalType === "drop" ? "Cash Drop" : "Cash Payout"),
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      },
+    ]);
+    setCashAmount("");
+    setCashNote("");
+    setCashModalType(null);
+  }
 
   const cashTotal = DENOMINATIONS.reduce((acc, d) => acc + (parseInt(counts[d.value]) || 0) * d.value, 0);
 
@@ -102,11 +134,9 @@ export default function CashScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.back(); }}>
-            <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Cash Management</Text>
           <MenuButton />
+          <Text style={styles.headerTitle}>Cash Management</Text>
+          <View style={{ width: 40 }} />
         </View>
 
         {/* KPI Bar */}
@@ -183,19 +213,53 @@ export default function CashScreen() {
             <View style={styles.opsRow}>
               <Pressable
                 style={styles.opBtn}
-                onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setCashModalType("drop"); }}
               >
                 <Ionicons name="arrow-down" size={18} color={Colors.blue} />
                 <Text style={styles.opLabel}>Record Drop</Text>
+                {totalDrops > 0 && <Text style={[styles.opBadge, { color: Colors.blue }]}>₹{totalDrops}</Text>}
               </Pressable>
               <Pressable
                 style={styles.opBtn}
-                onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setCashModalType("payout"); }}
               >
                 <Ionicons name="arrow-up" size={18} color={Colors.accent} />
                 <Text style={styles.opLabel}>Record Payout</Text>
+                {totalPayouts > 0 && <Text style={[styles.opBadge, { color: Colors.accent }]}>₹{totalPayouts}</Text>}
               </Pressable>
             </View>
+
+            {/* Cash Entries Log */}
+            {cashEntries.length > 0 && (
+              <View style={[styles.sessionCard, { marginBottom: 16 }]}>
+                <View style={[styles.sessionRow, { paddingBottom: 6 }]}>
+                  <Text style={[styles.sessionLabel, { fontFamily: "DMSans_600SemiBold" }]}>Recent Cash Entries</Text>
+                </View>
+                {cashEntries.map((entry, i) => (
+                  <View key={i}>
+                    <View style={styles.sessionDivider} />
+                    <View style={styles.sessionRow}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <Ionicons
+                          name={entry.type === "drop" ? "arrow-down" : "arrow-up"}
+                          size={14}
+                          color={entry.type === "drop" ? Colors.blue : Colors.accent}
+                        />
+                        <View>
+                          <Text style={styles.sessionLabel}>{entry.note}</Text>
+                          <Text style={[styles.sessionLabel, { fontSize: 11, color: Colors.textMuted }]}>{entry.time}</Text>
+                        </View>
+                      </View>
+                      <Text style={[styles.sessionValue, {
+                        color: entry.type === "drop" ? Colors.red : Colors.green
+                      }]}>
+                        {entry.type === "drop" ? "-" : "+"}₹{entry.amount}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
 
             <Pressable
               style={({ pressed }) => [styles.closeSessionBtn, { opacity: pressed ? 0.85 : 1 }]}
@@ -271,11 +335,84 @@ export default function CashScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Cash Drop/Payout Modal */}
+      <Modal
+        visible={!!cashModalType}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setCashModalType(null)}
+      >
+        <View style={[styles.modalContainer, { backgroundColor: Colors.bg }]}>
+          <View style={styles.modalHandle} />
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>
+              {cashModalType === "drop" ? "Record Cash Drop" : "Record Cash Payout"}
+            </Text>
+            <Pressable onPress={() => setCashModalType(null)}>
+              <Ionicons name="close-circle" size={28} color={Colors.textMuted} />
+            </Pressable>
+          </View>
+
+          <Text style={styles.modalSubtitle}>
+            {cashModalType === "drop"
+              ? "Remove cash from the drawer (e.g., safe deposit)"
+              : "Record a cash payout (e.g., vendor payment, refund)"}
+          </Text>
+
+          <View style={styles.modalField}>
+            <Text style={styles.modalFieldLabel}>Amount (₹)</Text>
+            <TextInput
+              value={cashAmount}
+              onChangeText={setCashAmount}
+              keyboardType="numeric"
+              placeholder="0.00"
+              placeholderTextColor={Colors.textMuted}
+              style={styles.modalInput}
+              autoFocus
+            />
+          </View>
+
+          <View style={styles.modalField}>
+            <Text style={styles.modalFieldLabel}>Note / Reason</Text>
+            <TextInput
+              value={cashNote}
+              onChangeText={setCashNote}
+              placeholder={cashModalType === "drop" ? "e.g., Safe deposit" : "e.g., Milk vendor payment"}
+              placeholderTextColor={Colors.textMuted}
+              style={styles.modalInput}
+            />
+          </View>
+
+          {/* Quick amount buttons */}
+          <View style={styles.quickAmountRow}>
+            {[100, 500, 1000, 2000, 5000].map(amt => (
+              <Pressable
+                key={amt}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setCashAmount(String(amt)); }}
+                style={[styles.quickAmountBtn, Number(cashAmount) === amt && { borderColor: Colors.accent, backgroundColor: Colors.accentSoft }]}
+              >
+                <Text style={[styles.quickAmountText, Number(cashAmount) === amt && { color: Colors.accent }]}>₹{amt}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Pressable
+            onPress={handleCashEntry}
+            style={({ pressed }) => [styles.closeSessionBtn, { opacity: pressed ? 0.85 : 1, backgroundColor: cashModalType === "drop" ? Colors.blue : Colors.accent }]}
+          >
+            <Ionicons name="checkmark-circle" size={20} color={Colors.textInverse} />
+            <Text style={styles.closeSessionText}>
+              {cashModalType === "drop" ? "Record Drop" : "Record Payout"}
+            </Text>
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: "row",
@@ -555,5 +692,79 @@ const styles = StyleSheet.create({
   histVal: {
     fontFamily: "DMSans_600SemiBold",
     color: Colors.textPrimary,
+  },
+  opBadge: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 12,
+    marginTop: 2,
+  },
+  modalContainer: {
+    flex: 1,
+    padding: 20,
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.borderLight,
+    alignSelf: "center",
+    marginBottom: 20,
+    marginTop: 8,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  modalTitle: {
+    fontFamily: "DMSans_700Bold",
+    fontSize: 20,
+    color: Colors.textPrimary,
+  },
+  modalSubtitle: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginBottom: 24,
+  },
+  modalField: {
+    marginBottom: 16,
+  },
+  modalFieldLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginBottom: 8,
+  },
+  modalInput: {
+    backgroundColor: Colors.bgCard,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 18,
+    color: Colors.textPrimary,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  quickAmountRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 24,
+    flexWrap: "wrap",
+  },
+  quickAmountBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: Colors.bgCard,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  quickAmountText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 14,
+    color: Colors.textSecondary,
   },
 });

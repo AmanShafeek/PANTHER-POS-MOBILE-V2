@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import { MenuButton } from "@/components/Sidebar";
 
 type AlertCategory = "All" | "Inventory" | "Financial" | "Compliance";
@@ -27,48 +27,50 @@ interface Alert {
   icon: string;
   color: string;
 }
-
-const INITIAL_ALERTS: Alert[] = [
-  { id: "A001", category: "Inventory", title: "Out of Stock Alert", message: "Parle-G Biscuits 800g is out of stock. Reorder immediately.", time: "2m ago", read: false, icon: "cube", color: Colors.red },
-  { id: "A002", category: "Financial", title: "High Credit Alert", message: "Vijay Patel has outstanding dues of ₹3,800. Consider follow-up.", time: "15m ago", read: false, icon: "card", color: Colors.accent },
-  { id: "A003", category: "Compliance", title: "GST Filing Due", message: "GSTR-3B filing due in 3 days. Review and file to avoid penalties.", time: "1h ago", read: false, icon: "document-text", color: Colors.blue },
-  { id: "A004", category: "Inventory", title: "Low Stock Warning", message: "Amul Butter 500g — only 38 units remaining. Reorder recommended.", time: "2h ago", read: true, icon: "warning", color: Colors.accent },
-  { id: "A005", category: "Financial", title: "Cash Variance Detected", message: "Session S001 shows a variance of -₹620. Review and reconcile.", time: "4h ago", read: true, icon: "analytics", color: Colors.purple },
-  { id: "A006", category: "Inventory", title: "Lifebuoy Soap Out of Stock", message: "Lifebuoy Soap 100g has 0 units. Supplier order pending.", time: "6h ago", read: true, icon: "cube", color: Colors.red },
-  { id: "A007", category: "Compliance", title: "TDS Payment Reminder", message: "TDS payment for February due tomorrow. Ensure timely payment.", time: "1d ago", read: true, icon: "calendar", color: Colors.blue },
-];
-
-function AlertCard({ alert, onRead }: { alert: Alert; onRead: () => void }) {
-  return (
-    <Pressable
-      onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onRead(); }}
-      style={({ pressed }) => [
-        styles.alertCard,
-        !alert.read && styles.alertCardUnread,
-        { opacity: pressed ? 0.8 : 1 }
-      ]}
-    >
-      <View style={[styles.alertIcon, { backgroundColor: alert.color + "20" }]}>
-        <Ionicons name={alert.icon as any} size={20} color={alert.color} />
-      </View>
-      <View style={styles.alertContent}>
-        <View style={styles.alertTop}>
-          <Text style={styles.alertTitle}>{alert.title}</Text>
-          {!alert.read && <View style={[styles.unreadDot, { backgroundColor: alert.color }]} />}
-        </View>
-        <Text style={styles.alertMessage} numberOfLines={2}>{alert.message}</Text>
-        <View style={styles.alertMeta}>
-          <View style={[styles.catBadge, { backgroundColor: alert.color + "20" }]}>
-            <Text style={[styles.catBadgeText, { color: alert.color }]}>{alert.category}</Text>
-          </View>
-          <Text style={styles.alertTime}>{alert.time}</Text>
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
 export default function NotificationsScreen() {
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
+  const INITIAL_ALERTS: Alert[] = [
+    { id: "A001", category: "Inventory", title: "Out of Stock Alert", message: "Parle-G Biscuits 800g is out of stock. Reorder immediately.", time: "2m ago", read: false, icon: "cube", color: Colors.red },
+    { id: "A002", category: "Financial", title: "High Credit Alert", message: "Vijay Patel has outstanding dues of ₹3,800. Consider follow-up.", time: "15m ago", read: false, icon: "card", color: Colors.accent },
+    { id: "A003", category: "Compliance", title: "GST Filing Due", message: "GSTR-3B filing due in 3 days. Review and file to avoid penalties.", time: "1h ago", read: false, icon: "document-text", color: Colors.blue },
+    { id: "A004", category: "Inventory", title: "Low Stock Warning", message: "Amul Butter 500g — only 38 units remaining. Reorder recommended.", time: "2h ago", read: true, icon: "warning", color: Colors.accent },
+    { id: "A005", category: "Financial", title: "Cash Variance Detected", message: "Session S001 shows a variance of -₹620. Review and reconcile.", time: "4h ago", read: true, icon: "analytics", color: Colors.purple },
+    { id: "A006", category: "Inventory", title: "Lifebuoy Soap Out of Stock", message: "Lifebuoy Soap 100g has 0 units. Supplier order pending.", time: "6h ago", read: true, icon: "cube", color: Colors.red },
+    { id: "A007", category: "Compliance", title: "TDS Payment Reminder", message: "TDS payment for February due tomorrow. Ensure timely payment.", time: "1d ago", read: true, icon: "calendar", color: Colors.blue },
+  ];
+
+  function AlertCard({ alert, onRead }: { alert: Alert; onRead: () => void }) {
+    return (
+      <Pressable
+        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onRead(); }}
+        style={({ pressed }) => [
+          styles.alertCard,
+          !alert.read && styles.alertCardUnread,
+          { opacity: pressed ? 0.8 : 1 }
+        ]}
+      >
+        <View style={[styles.alertIcon, { backgroundColor: alert.color + "20" }]}>
+          <Ionicons name={alert.icon as any} size={20} color={alert.color} />
+        </View>
+        <View style={styles.alertContent}>
+          <View style={styles.alertTop}>
+            <Text style={styles.alertTitle}>{alert.title}</Text>
+            {!alert.read && <View style={[styles.unreadDot, { backgroundColor: alert.color }]} />}
+          </View>
+          <Text style={styles.alertMessage} numberOfLines={2}>{alert.message}</Text>
+          <View style={styles.alertMeta}>
+            <View style={[styles.catBadge, { backgroundColor: alert.color + "20" }]}>
+              <Text style={[styles.catBadgeText, { color: alert.color }]}>{alert.category}</Text>
+            </View>
+            <Text style={styles.alertTime}>{alert.time}</Text>
+          </View>
+        </View>
+      </Pressable>
+    );
+  }
+
+
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -98,9 +100,7 @@ export default function NotificationsScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
-        <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.back(); }}>
-          <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
-        </Pressable>
+        <MenuButton />
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Notifications</Text>
           {unreadCount > 0 && (
@@ -109,12 +109,9 @@ export default function NotificationsScreen() {
             </View>
           )}
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Pressable onPress={markAllRead}>
-            <Text style={styles.markAllText}>Mark all</Text>
-          </Pressable>
-          <MenuButton />
-        </View>
+        <Pressable onPress={markAllRead}>
+          <Text style={styles.markAllText}>Mark all</Text>
+        </Pressable>
       </View>
 
       {/* Search */}
@@ -167,7 +164,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: "row",
@@ -225,13 +222,16 @@ const styles = StyleSheet.create({
   },
   catRow: {
     paddingHorizontal: 20,
-    gap: 8,
-    paddingBottom: 12,
+    gap: 6,
+    paddingBottom: 16,
   },
   catChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
+    height: 28,
+    minWidth: 50,
+    paddingHorizontal: 12,
+    borderRadius: 50,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: Colors.bgCard,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   },
   catText: {
     fontFamily: "DMSans_500Medium",
-    fontSize: 13,
+    fontSize: 11,
     color: Colors.textSecondary,
   },
   catTextActive: { color: Colors.accent },

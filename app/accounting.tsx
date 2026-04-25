@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import { MenuButton } from "@/components/Sidebar";
 
 type Period = "MTD" | "QTD" | "YTD";
@@ -33,36 +33,38 @@ const VOUCHERS: Voucher[] = [
   { id: "V004", type: "Payment", date: "27 Feb 2026", party: "Priya Sharma", amount: 500, tag: "credit" },
   { id: "V005", type: "Journal", date: "26 Feb 2026", party: "Adjustment", amount: 200, tag: "debit" },
 ];
-
-const PERIOD_DATA: Record<Period, { sales: string; expenses: string; profit: string; receivable: string; payable: string }> = {
-  MTD: { sales: "₹2,48,100", expenses: "₹1,82,400", profit: "₹65,700", receivable: "₹12,300", payable: "₹24,800" },
-  QTD: { sales: "₹7,24,500", expenses: "₹5,46,200", profit: "₹1,78,300", receivable: "₹12,300", payable: "₹24,800" },
-  YTD: { sales: "₹28,96,000", expenses: "₹21,84,000", profit: "₹7,12,000", receivable: "₹12,300", payable: "₹24,800" },
-};
-
-function VoucherRow({ v }: { v: Voucher }) {
-  const isCredit = v.tag === "credit";
-  return (
-    <View style={styles.voucherRow}>
-      <View style={[styles.voucherIcon, { backgroundColor: isCredit ? Colors.greenSoft : Colors.redSoft }]}>
-        <Ionicons
-          name={isCredit ? "arrow-down" : "arrow-up"}
-          size={16}
-          color={isCredit ? Colors.green : Colors.red}
-        />
-      </View>
-      <View style={styles.voucherInfo}>
-        <Text style={styles.voucherParty}>{v.party}</Text>
-        <Text style={styles.voucherMeta}>{v.type} · {v.date}</Text>
-      </View>
-      <Text style={[styles.voucherAmount, { color: isCredit ? Colors.green : Colors.textPrimary }]}>
-        {isCredit ? "+" : "-"}₹{v.amount.toLocaleString()}
-      </Text>
-    </View>
-  );
-}
-
 export default function AccountingScreen() {
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
+  const PERIOD_DATA: Record<Period, { sales: string; expenses: string; profit: string; receivable: string; payable: string }> = {
+    MTD: { sales: "₹2,48,100", expenses: "₹1,82,400", profit: "₹65,700", receivable: "₹12,300", payable: "₹24,800" },
+    QTD: { sales: "₹7,24,500", expenses: "₹5,46,200", profit: "₹1,78,300", receivable: "₹12,300", payable: "₹24,800" },
+    YTD: { sales: "₹28,96,000", expenses: "₹21,84,000", profit: "₹7,12,000", receivable: "₹12,300", payable: "₹24,800" },
+  };
+
+  function VoucherRow({ v }: { v: Voucher }) {
+    const isCredit = v.tag === "credit";
+    return (
+      <View style={styles.voucherRow}>
+        <View style={[styles.voucherIcon, { backgroundColor: isCredit ? Colors.greenSoft : Colors.redSoft }]}>
+          <Ionicons
+            name={isCredit ? "arrow-down" : "arrow-up"}
+            size={16}
+            color={isCredit ? Colors.green : Colors.red}
+          />
+        </View>
+        <View style={styles.voucherInfo}>
+          <Text style={styles.voucherParty}>{v.party}</Text>
+          <Text style={styles.voucherMeta}>{v.type} · {v.date}</Text>
+        </View>
+        <Text style={[styles.voucherAmount, { color: isCredit ? Colors.green : Colors.textPrimary }]}>
+          {isCredit ? "+" : "-"}₹{v.amount.toLocaleString()}
+        </Text>
+      </View>
+    );
+  }
+
+
   const insets = useSafeAreaInsets();
   const [period, setPeriod] = useState<Period>("MTD");
   const [refreshing, setRefreshing] = useState(false);
@@ -81,11 +83,9 @@ export default function AccountingScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.back(); }}>
-            <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Accounting</Text>
           <MenuButton />
+          <Text style={styles.headerTitle}>Accounting</Text>
+          <View style={{ width: 40 }} />
         </View>
 
         {/* Quick Actions */}
@@ -227,7 +227,7 @@ export default function AccountingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: "row",

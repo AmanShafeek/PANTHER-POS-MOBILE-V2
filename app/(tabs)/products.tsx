@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -9,120 +9,121 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  Image,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import { MenuButton } from "@/components/Sidebar";
+import { router } from "expo-router";
+import { SupabaseService, Product } from "@/services/SupabaseService";
+import { useQuery } from "@tanstack/react-query";
+export default function ProductsScreen() {
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
+  const GROUPS = ["All", "Grains", "Oil", "Pulses", "Essentials", "Flour", "Home", "Snacks", "Dairy", "Personal Care"];
 
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  mrp: number;
-  unit: string;
-  category: string;
-  stock: number;
-  gst: number;
-  sku: string;
-}
+  type StockFilter = "all" | "low" | "out";
 
-const ALL_PRODUCTS: Product[] = [
-  { id: "P001", name: "Basmati Rice 5kg", price: 450, mrp: 480, unit: "bag", category: "Grains", stock: 142, gst: 5, sku: "GR001" },
-  { id: "P002", name: "Sunflower Oil 1L", price: 180, mrp: 200, unit: "bottle", category: "Oil", stock: 86, gst: 5, sku: "OL001" },
-  { id: "P003", name: "Toor Dal 1kg", price: 120, mrp: 135, unit: "pack", category: "Pulses", stock: 230, gst: 5, sku: "PU001" },
-  { id: "P004", name: "Sugar 1kg", price: 45, mrp: 50, unit: "pack", category: "Essentials", stock: 500, gst: 5, sku: "ES001" },
-  { id: "P005", name: "Aashirvaad Atta 10kg", price: 380, mrp: 420, unit: "bag", category: "Flour", stock: 65, gst: 5, sku: "FL001" },
-  { id: "P006", name: "Detergent Powder 1kg", price: 95, mrp: 110, unit: "pack", category: "Home", stock: 120, gst: 18, sku: "HO001" },
-  { id: "P007", name: "Maggi Noodles 70g", price: 14, mrp: 14, unit: "pack", category: "Snacks", stock: 800, gst: 12, sku: "SN001" },
-  { id: "P008", name: "Good Day Biscuits 100g", price: 30, mrp: 35, unit: "pack", category: "Snacks", stock: 450, gst: 12, sku: "SN002" },
-  { id: "P009", name: "Amul Butter 500g", price: 270, mrp: 290, unit: "pack", category: "Dairy", stock: 38, gst: 12, sku: "DA001" },
-  { id: "P010", name: "Colgate Toothpaste 200g", price: 110, mrp: 130, unit: "tube", category: "Personal Care", stock: 98, gst: 18, sku: "PC001" },
-  { id: "P011", name: "Surf Excel 500g", price: 125, mrp: 145, unit: "pack", category: "Home", stock: 167, gst: 18, sku: "HO002" },
-  { id: "P012", name: "Lays Chips 26g", price: 20, mrp: 20, unit: "pack", category: "Snacks", stock: 600, gst: 12, sku: "SN003" },
-  { id: "P013", name: "Haldiram Bhujia 200g", price: 85, mrp: 95, unit: "pack", category: "Snacks", stock: 320, gst: 12, sku: "SN004" },
-  { id: "P014", name: "Parle-G Biscuits 800g", price: 45, mrp: 50, unit: "pack", category: "Snacks", stock: 2, gst: 5, sku: "SN005" },
-  { id: "P015", name: "Lifebuoy Soap 100g", price: 35, mrp: 40, unit: "bar", category: "Personal Care", stock: 0, gst: 18, sku: "PC002" },
-];
+  function deriveGroups(products: Product[]): string[] {
+    const cats = Array.from(new Set(products.map(p => p.category).filter(Boolean)));
+    return ["All", ...cats];
+  }
 
-const GROUPS = ["All", "Grains", "Oil", "Pulses", "Essentials", "Flour", "Home", "Snacks", "Dairy", "Personal Care"];
+  function getStockStatus(stock: number): { label: string; color: string; bg: string } {
+    if (stock === 0) return { label: "Out", color: Colors.red, bg: Colors.redSoft };
+    if (stock < 10) return { label: "Low", color: Colors.accent, bg: Colors.accentSoft };
+    return { label: "In Stock", color: Colors.green, bg: Colors.greenSoft };
+  }
 
-type StockFilter = "all" | "low" | "out";
+  function ProductListItem({ product, isGrid }: { product: Product; isGrid: boolean }) {
+    const status = getStockStatus(product.stock);
+    const margin = Math.round(((product.mrp - product.price) / product.mrp) * 100);
 
-function getStockStatus(stock: number): { label: string; color: string; bg: string } {
-  if (stock === 0) return { label: "Out", color: Colors.red, bg: Colors.redSoft };
-  if (stock < 10) return { label: "Low", color: Colors.accent, bg: Colors.accentSoft };
-  return { label: "In Stock", color: Colors.green, bg: Colors.greenSoft };
-}
+    if (isGrid) {
+      return (
+        <Pressable
+          style={({ pressed }) => [styles.gridCard, { opacity: pressed ? 0.8 : 1 }]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.push({ pathname: "/stock-adjust", params: { id: product.id, name: product.name, currentStock: String(product.stock) } });
+          }}
+        >
+          <View style={styles.gridCardTop}>
+            <View style={[styles.gridIcon, { backgroundColor: Colors.accentSoft }]}>
+              <Ionicons name="cube-outline" size={20} color={Colors.accent} />
+            </View>
+            <View style={[styles.stockDot, { backgroundColor: status.color }]} />
+          </View>
+          <Text style={styles.gridName} numberOfLines={2}>{product.name}</Text>
+          <View style={styles.gridFooter}>
+            <Text style={styles.gridPrice}>₹{product.price}</Text>
+            <Text style={styles.gridSku}>{product.sku}</Text>
+          </View>
+          <View style={[styles.gridStockBadge, { backgroundColor: status.bg }]}>
+            <Text style={[styles.gridStockText, { color: status.color }]}>{product.stock} {product.unit}s</Text>
+          </View>
+        </Pressable>
+      );
+    }
 
-function ProductListItem({ product, isGrid }: { product: Product; isGrid: boolean }) {
-  const status = getStockStatus(product.stock);
-  const margin = Math.round(((product.mrp - product.price) / product.mrp) * 100);
-
-  if (isGrid) {
     return (
       <Pressable
-        style={({ pressed }) => [styles.gridCard, { opacity: pressed ? 0.8 : 1 }]}
-        onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+        style={({ pressed }) => [styles.listItem, { opacity: pressed ? 0.8 : 1 }]}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          router.push({ pathname: "/stock-adjust", params: { id: product.id, name: product.name, currentStock: String(product.stock) } });
+        }}
       >
-        <View style={styles.gridCardTop}>
-          <View style={[styles.gridIcon, { backgroundColor: Colors.accentSoft }]}>
-            <Ionicons name="cube-outline" size={20} color={Colors.accent} />
+        <View style={[styles.listIcon, { backgroundColor: Colors.accentSoft }]}>
+          <Ionicons name="cube-outline" size={18} color={Colors.accent} />
+        </View>
+        <View style={styles.listInfo}>
+          <Text style={styles.listName} numberOfLines={1}>{product.name}</Text>
+          <Text style={styles.listSku}>{product.sku} · GST {product.gst}%</Text>
+        </View>
+        <View style={styles.listRight}>
+          <Text style={styles.listPrice}>₹{product.price}</Text>
+          <View style={[styles.listStockBadge, { backgroundColor: status.bg }]}>
+            <Text style={[styles.listStockText, { color: status.color }]}>{product.stock}</Text>
           </View>
-          <View style={[styles.stockDot, { backgroundColor: status.color }]} />
-        </View>
-        <Text style={styles.gridName} numberOfLines={2}>{product.name}</Text>
-        <View style={styles.gridFooter}>
-          <Text style={styles.gridPrice}>₹{product.price}</Text>
-          <Text style={styles.gridSku}>{product.sku}</Text>
-        </View>
-        <View style={[styles.gridStockBadge, { backgroundColor: status.bg }]}>
-          <Text style={[styles.gridStockText, { color: status.color }]}>{product.stock} {product.unit}s</Text>
         </View>
       </Pressable>
     );
   }
 
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.listItem, { opacity: pressed ? 0.8 : 1 }]}
-      onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
-    >
-      <View style={[styles.listIcon, { backgroundColor: Colors.accentSoft }]}>
-        <Ionicons name="cube-outline" size={18} color={Colors.accent} />
-      </View>
-      <View style={styles.listInfo}>
-        <Text style={styles.listName} numberOfLines={1}>{product.name}</Text>
-        <Text style={styles.listSku}>{product.sku} · GST {product.gst}%</Text>
-      </View>
-      <View style={styles.listRight}>
-        <Text style={styles.listPrice}>₹{product.price}</Text>
-        <View style={[styles.listStockBadge, { backgroundColor: status.bg }]}>
-          <Text style={[styles.listStockText, { color: status.color }]}>{product.stock}</Text>
-        </View>
-      </View>
-    </Pressable>
-  );
-}
 
-export default function ProductsScreen() {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState("All");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const [isGrid, setIsGrid] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+
+  const {
+    data: products = [],
+    isLoading,
+    isRefetching,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ["products"],
+    queryFn: () => SupabaseService.fetchProducts(500),
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : 0;
 
   const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    refetch();
   };
 
-  const filtered = ALL_PRODUCTS.filter(p => {
+  const groups = deriveGroups(products);
+
+  const filtered = products.filter((p: Product) => {
     const matchSearch = search === "" || p.name.toLowerCase().includes(search.toLowerCase()) || p.sku.toLowerCase().includes(search.toLowerCase());
     const matchGroup = group === "All" || p.category === group;
     const matchStock =
@@ -132,8 +133,25 @@ export default function ProductsScreen() {
     return matchSearch && matchGroup && matchStock;
   });
 
-  const outCount = ALL_PRODUCTS.filter(p => p.stock === 0).length;
-  const lowCount = ALL_PRODUCTS.filter(p => p.stock > 0 && p.stock < 10).length;
+  const outCount = products.filter(p => p.stock === 0).length;
+  const lowCount = products.filter(p => p.stock > 0 && p.stock < 10).length;
+
+  if (isLoading && !isRefetching) {
+    return (
+      <View style={[styles.container, styles.centred]}>
+        <Image
+          source={require("@/assets/images/panther.jpg")}
+          style={{ width: 60, height: 60, borderRadius: 15, marginBottom: 20 }}
+          resizeMode="cover"
+        />
+        <ActivityIndicator size="small" color={Colors.accent} />
+      </View>
+    );
+  }
+
+
+
+
 
   return (
     <View style={[styles.container, { paddingBottom: bottomPad }]}>
@@ -141,8 +159,15 @@ export default function ProductsScreen() {
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
         <MenuButton />
         <View style={{ flex: 1, paddingHorizontal: 14 }}>
-          <Text style={styles.headerTitle}>Products</Text>
-          <Text style={styles.headerSub}>{ALL_PRODUCTS.length} SKUs in inventory</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text style={styles.headerTitle}>Products</Text>
+            {queryError && (
+              <View style={{ backgroundColor: Colors.redSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                <Text style={{ color: Colors.red, fontSize: 10, fontFamily: "DMSans_700Bold" }}>SYNC ERROR</Text>
+              </View>
+            )}
+          </View>
+          <Text style={styles.headerSub}>{products.length} SKUs in inventory</Text>
         </View>
         <View style={styles.headerActions}>
           <Pressable
@@ -156,7 +181,10 @@ export default function ProductsScreen() {
           </Pressable>
           <Pressable
             style={styles.addBtn}
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push("/product-form");
+            }}
           >
             <Ionicons name="add" size={22} color={Colors.textInverse} />
           </Pressable>
@@ -210,7 +238,7 @@ export default function ProductsScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.groupRow}
       >
-        {GROUPS.map(g => (
+        {groups.map(g => (
           <Pressable
             key={g}
             onPress={() => setGroup(g)}
@@ -232,7 +260,7 @@ export default function ProductsScreen() {
           columnWrapperStyle={{ gap: 10 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.accent} />
+            <RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} tintColor={Colors.accent} />
           }
           renderItem={({ item }) => (
             <View style={{ flex: 1 }}>
@@ -254,7 +282,7 @@ export default function ProductsScreen() {
           contentContainerStyle={{ paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.accent} />
+            <RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} tintColor={Colors.accent} />
           }
           renderItem={({ item }) => <ProductListItem product={item} isGrid={false} />}
           ListEmptyComponent={
@@ -269,8 +297,9 @@ export default function ProductsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
+  centred: { justifyContent: 'center', alignItems: 'center', gap: 8 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -354,12 +383,15 @@ const styles = StyleSheet.create({
   groupRow: {
     paddingHorizontal: 16,
     gap: 8,
-    paddingBottom: 12,
+    paddingBottom: 16,
   },
   groupPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
+    height: 28,
+    minWidth: 50,
+    paddingHorizontal: 12,
+    borderRadius: 50,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: Colors.bgCard,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -370,7 +402,7 @@ const styles = StyleSheet.create({
   },
   groupText: {
     fontFamily: "DMSans_500Medium",
-    fontSize: 13,
+    fontSize: 11,
     color: Colors.textSecondary,
   },
   groupTextActive: { color: Colors.accent },
@@ -490,5 +522,16 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 15,
     color: Colors.textMuted,
+  },
+  errorText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    textAlign: "center",
+  },
+  retryBtn: {
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: 20,
   },
 });

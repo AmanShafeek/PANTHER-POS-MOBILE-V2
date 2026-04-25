@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { SupabaseService } from "@/services/SupabaseService";
+import { supabase } from "@/lib/supabase";
 import {
   View,
   Text,
@@ -7,13 +10,14 @@ import {
   Pressable,
   Platform,
   RefreshControl,
+  Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import { MenuButton } from "@/components/Sidebar";
 
 interface RecentBillProps {
@@ -25,7 +29,7 @@ interface RecentBillProps {
   status: "paid" | "credit";
 }
 
-function RecentBillRow({ id, customer, amount, time, items, status }: RecentBillProps) {
+function RecentBillRow({ id, customer, amount, time, items, status, styles, Colors }: RecentBillProps & { styles: any, Colors: any }) {
   const initials = customer.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase();
   return (
     <Pressable
@@ -53,24 +57,48 @@ function RecentBillRow({ id, customer, amount, time, items, status }: RecentBill
   );
 }
 
-const RECENT_BILLS: RecentBillProps[] = [
-  { id: "1042", customer: "Rajesh Kumar",  amount: "₹1,240", time: "2m ago",  items: 4, status: "paid" },
-  { id: "1041", customer: "Priya Sharma",  amount: "₹880",   time: "15m ago", items: 2, status: "credit" },
-  { id: "1040", customer: "Amit Singh",    amount: "₹3,520", time: "32m ago", items: 7, status: "paid" },
-  { id: "1039", customer: "Walk-in",       amount: "₹450",   time: "1h ago",  items: 1, status: "paid" },
-  { id: "1038", customer: "Meena Devi",    amount: "₹2,100", time: "2h ago",  items: 5, status: "credit" },
-];
-
-const QUICK_ACTIONS = [
-  { icon: "cart",        label: "New Bill",    color: Colors.accent,  path: "/(tabs)/billing"   },
-  { icon: "cube",        label: "Products",    color: Colors.blue,    path: "/(tabs)/products"  },
-  { icon: "people",      label: "Customers",   color: Colors.green,   path: "/(tabs)/customers" },
-  { icon: "wallet",      label: "Cash",        color: Colors.purple,  path: "/cash"             },
-  { icon: "bar-chart",   label: "Reports",     color: Colors.accentDim, path: "/reports"        },
-  { icon: "calculator",  label: "Accounting",  color: Colors.blue,    path: "/accounting"       },
-];
-
+// Static RECENT_BILLS removed for Supabase Sync
 export default function HomeScreen() {
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
+  const QUICK_ACTIONS = [
+    { icon: "cart", label: "New Bill", color: Colors.accent, path: "/(tabs)/billing" },
+    { icon: "cube", label: "Products", color: Colors.blue, path: "/(tabs)/products" },
+    { icon: "people", label: "Customers", color: Colors.green, path: "/(tabs)/customers" },
+    { icon: "wallet", label: "Cash", color: Colors.purple, path: "/cash" },
+    { icon: "bar-chart", label: "Reports", color: Colors.accentDim, path: "/reports" },
+    { icon: "calculator", label: "Accounting", color: Colors.blue, path: "/accounting" },
+  ];
+
+
+  const { data: bills = [], refetch } = useQuery({
+    queryKey: ["recent_bills"],
+    queryFn: () => SupabaseService.fetchBills(5),
+    staleTime: 1000 * 60,
+  });
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('live-bills')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bills' }, payload => {
+        refetch();
+      })
+      .subscribe();
+
+    return () => {
+        supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const mappedBills: RecentBillProps[] = bills.map(b => ({
+    id: b.id,
+    customer: b.customerName || "Walk-In",
+    amount: `₹${b.total}`,
+    time: b.time || 'now',
+    items: b.items ? b.items.length : 0,
+    status: b.status?.toLowerCase() === 'paid' ? 'paid' : 'credit',
+  }));
+
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -101,9 +129,16 @@ export default function HomeScreen() {
         {/* Header */}
         <View style={styles.header}>
           <MenuButton />
-          <View style={{ flex: 1, paddingHorizontal: 14 }}>
-            <Text style={styles.greeting}>Good morning</Text>
-            <Text style={styles.businessName}>Panther Store</Text>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: 12 }}>
+            <Image
+              source={require("@/assets/images/panther.jpg")}
+              style={{ width: 40, height: 40, borderRadius: 12 }}
+              resizeMode="cover"
+            />
+            <View>
+              <Text style={styles.greeting}>Good morning</Text>
+              <Text style={styles.businessName}>Panther Store</Text>
+            </View>
           </View>
           <Pressable
             onPress={() => {
@@ -123,7 +158,7 @@ export default function HomeScreen() {
           onPress={() => router.push("/reports")}
         >
           <LinearGradient
-            colors={["#1C1408", "#0A0A0F"]}
+            colors={[Colors.accent + "20", Colors.bg]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -165,10 +200,10 @@ export default function HomeScreen() {
           contentContainerStyle={styles.kpiRow}
         >
           {[
-            { label: "Cash Drawer",  value: "₹8,500",  color: Colors.accent,  icon: "cash-outline" },
-            { label: "Pending Dues", value: "₹12,300", color: Colors.red,     icon: "alert-circle-outline" },
-            { label: "Low Stock",    value: "3 SKUs",   color: Colors.purple,  icon: "warning-outline" },
-            { label: "Customers",    value: "124",      color: Colors.blue,    icon: "people-outline" },
+            { label: "Cash Drawer", value: "₹8,500", color: Colors.accent, icon: "cash-outline" },
+            { label: "Pending Dues", value: "₹12,300", color: Colors.red, icon: "alert-circle-outline" },
+            { label: "Low Stock", value: "3 SKUs", color: Colors.purple, icon: "warning-outline" },
+            { label: "Customers", value: "124", color: Colors.blue, icon: "people-outline" },
           ].map((chip) => (
             <Pressable
               key={chip.label}
@@ -227,10 +262,10 @@ export default function HomeScreen() {
             </Pressable>
           </View>
           <View style={styles.card}>
-            {RECENT_BILLS.map((bill, i) => (
+            {mappedBills.map((bill, i) => (
               <View key={bill.id}>
-                <RecentBillRow {...bill} />
-                {i < RECENT_BILLS.length - 1 && <View style={styles.divider} />}
+                <RecentBillRow {...bill} styles={styles} Colors={Colors} />
+                {i < mappedBills.length - 1 && <View style={styles.divider} />}
               </View>
             ))}
           </View>
@@ -251,7 +286,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.bg,

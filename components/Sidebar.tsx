@@ -5,6 +5,8 @@ import {
   StyleSheet,
   Pressable,
   Platform,
+  ScrollView,
+  Image,
 } from "react-native";
 import Animated, {
   useSharedValue,
@@ -19,83 +21,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { usePathname, router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useSidebar } from "@/context/SidebarContext";
-import Colors from "@/constants/colors";
+import { useAuth } from "@/context/AuthContext";
+import { useStore } from "@/context/StoreContext";
+import { useTheme } from "@/context/ThemeContext";
+import { LIGHT as StaticColors } from "@/constants/colors";
 
 const SIDEBAR_WIDTH = 290;
-const DURATION = 280;
-
-interface NavItem {
-  id: string;
-  icon: string;
-  label: string;
-  path: string;
-  color: string;
-  badge?: number;
-  dividerBefore?: boolean;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { id: "index",         icon: "grid",          label: "Dashboard",     path: "/(tabs)/index",     color: Colors.accent },
-  { id: "billing",       icon: "receipt",       label: "Billing",       path: "/(tabs)/billing",   color: Colors.blue },
-  { id: "products",      icon: "cube",          label: "Products",      path: "/(tabs)/products",  color: Colors.purple },
-  { id: "customers",     icon: "people",        label: "Customers",     path: "/(tabs)/customers", color: Colors.green },
-  { id: "accounting",    icon: "stats-chart",   label: "Accounting",    path: "/accounting",       color: Colors.blue,  dividerBefore: true },
-  { id: "cash",          icon: "wallet",        label: "Cash / EOD",    path: "/cash",             color: Colors.purple },
-  { id: "reports",       icon: "bar-chart",     label: "Reports",       path: "/reports",          color: Colors.accent },
-  { id: "notifications", icon: "notifications", label: "Notifications", path: "/notifications",    color: Colors.red,   badge: 3, dividerBefore: true },
-  { id: "settings",      icon: "settings",      label: "Settings",      path: "",                  color: Colors.textSecondary },
-];
-
-function NavRow({ item, isActive, onPress }: { item: NavItem; isActive: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.navRow,
-        { opacity: pressed ? 0.8 : 1 },
-      ]}
-    >
-      {isActive && (
-        <LinearGradient
-          colors={[item.color + "22", item.color + "08"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: 13 }]}
-        />
-      )}
-      {isActive && (
-        <View style={[styles.activeBar, { backgroundColor: item.color }]} />
-      )}
-      <View style={[
-        styles.navIcon,
-        { backgroundColor: isActive ? item.color + "28" : item.color + "12" },
-      ]}>
-        <Ionicons
-          name={item.icon as any}
-          size={18}
-          color={isActive ? item.color : Colors.textSecondary}
-        />
-      </View>
-      <Text style={[
-        styles.navLabel,
-        isActive && { color: item.color, fontFamily: "DMSans_600SemiBold" },
-      ]}>
-        {item.label}
-      </Text>
-      {item.badge != null && (
-        <View style={[styles.badge, { backgroundColor: Colors.red }]}>
-          <Text style={styles.badgeText}>{item.badge}</Text>
-        </View>
-      )}
-      {isActive && (
-        <Ionicons name="chevron-forward" size={13} color={item.color + "80"} />
-      )}
-    </Pressable>
-  );
-}
+const DURATION = 0;
 
 export function MenuButton({ style }: { style?: object }) {
-  const { toggleSidebar } = useSidebar();
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
+  const { toggleSidebar, isOpen } = useSidebar();
+
   return (
     <Pressable
       testID="menu-button"
@@ -113,6 +51,109 @@ export function MenuButton({ style }: { style?: object }) {
 }
 
 export function Sidebar() {
+  const { colors: Colors } = useTheme();
+  const { user } = useAuth();
+  const { activeStore, activeCompany } = useStore();
+  const styles = createStyles(Colors);
+
+  interface NavItem {
+    id: string;
+    icon: string;
+    label: string;
+    path: string;
+    color: string;
+    badge?: number;
+    dividerBefore?: boolean;
+  }
+
+  const ALL_NAV_ITEMS: NavItem[] = [
+    { id: "index", icon: "grid", label: "Dashboard", path: "/", color: Colors.accent },
+    { id: "billing", icon: "receipt", label: "Billing", path: "/(tabs)/billing", color: Colors.blue },
+    { id: "products", icon: "cube", label: "Products", path: "/(tabs)/products", color: Colors.purple },
+    { id: "price-update", icon: "pricetags-outline", label: "Price Manage", path: "/price-update", color: Colors.blue },
+    { id: "customers", icon: "people", label: "Customers", path: "/(tabs)/customers", color: Colors.green },
+    { id: "accounting", icon: "stats-chart", label: "Accounting", path: "/accounting", color: Colors.blue, dividerBefore: true },
+    { id: "sales-history", icon: "receipt-outline", label: "Sales History", path: "/sales-history", color: Colors.blue },
+    { id: "cash", icon: "wallet", label: "Cash / EOD", path: "/cash", color: Colors.purple },
+    { id: "expense-entry", icon: "cash-outline", label: "Expense Entry", path: "/expense-entry", color: Colors.red },
+    { id: "reports", icon: "bar-chart", label: "Reports", path: "/reports", color: Colors.accent },
+    { id: "staff", icon: "people-outline", label: "Staff & Atnd", path: "/staff", color: Colors.purple, dividerBefore: true },
+    { id: "suppliers", icon: "business-outline", label: "Suppliers", path: "/suppliers", color: Colors.green },
+    { id: "purchase-orders", icon: "document-text-outline", label: "Purchase Orders", path: "/purchase-orders", color: Colors.accent },
+    { id: "stocktake", icon: "cube-outline", label: "Stocktake Audit", path: "/stocktake", color: Colors.green },
+    { id: "barcodes", icon: "barcode-outline", label: "Labels", path: "/barcodes", color: Colors.red },
+    { id: "labels", icon: "copy-outline", label: "Label Templates", path: "/labels", color: Colors.purple },
+    { id: "marketing", icon: "megaphone", label: "Marketing", path: "/marketing", color: Colors.textPrimary, dividerBefore: true },
+    { id: "promotions", icon: "pricetag-outline", label: "Promotions", path: "/promotions", color: Colors.red },
+    { id: "ai-assistant", icon: "sparkles", label: "AI Assistant", path: "/ai-assistant", color: Colors.accent },
+    { id: "audit-logs", icon: "shield-checkmark-outline", label: "Audit Logs", path: "/audit-logs", color: Colors.textSecondary, dividerBefore: true },
+    { id: "features", icon: "book-outline", label: "App Features", path: "/features", color: Colors.purple },
+    { id: "notifications", icon: "notifications", label: "Notifications", path: "/notifications", color: Colors.red, badge: 3 },
+    { id: "settings", icon: "settings", label: "Settings", path: "/settings", color: Colors.textSecondary, dividerBefore: true },
+  ];
+
+  const NAV_ITEMS = ALL_NAV_ITEMS.filter(item => {
+      if (!user) return false;
+      if (user.role === "ADMIN") return true;
+      if (user.role === "MANAGER") {
+          const restricted = ["staff", "audit-logs", "features"];
+          return !restricted.includes(item.id);
+      }
+      if (user.role === "CASHIER") {
+          const allowed = ["index", "billing", "products", "customers", "sales-history", "notifications", "settings"];
+          return allowed.includes(item.id);
+      }
+      return false;
+  });
+
+  function NavRow({ item, isActive, onPress }: { item: NavItem; isActive: boolean; onPress: () => void }) {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.navRow,
+          { opacity: pressed ? 0.8 : 1 },
+        ]}
+      >
+        {isActive && (
+          <LinearGradient
+            colors={[item.color + "22", item.color + "08"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[StyleSheet.absoluteFill, { borderRadius: 13 }]}
+          />
+        )}
+        {isActive && (
+          <View style={[styles.activeBar, { backgroundColor: item.color }]} />
+        )}
+        <View style={[
+          styles.navIcon,
+          { backgroundColor: isActive ? item.color + "28" : item.color + "12" },
+        ]}>
+          <Ionicons
+            name={item.icon as any}
+            size={18}
+            color={isActive ? item.color : Colors.textSecondary}
+          />
+        </View>
+        <Text style={[
+          styles.navLabel,
+          isActive && { color: item.color, fontFamily: "DMSans_600SemiBold" },
+        ]}>
+          {item.label}
+        </Text>
+        {item.badge != null && (
+          <View style={[styles.badge, { backgroundColor: Colors.red }]}>
+            <Text style={styles.badgeText}>{item.badge}</Text>
+          </View>
+        )}
+        {isActive && (
+          <Ionicons name="chevron-forward" size={13} color={item.color + "80"} />
+        )}
+      </Pressable>
+    );
+  }
+
   const { isOpen, closeSidebar } = useSidebar();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -122,14 +163,14 @@ export function Sidebar() {
 
   useEffect(() => {
     if (isOpen) {
-      translateX.value = withSpring(0, { damping: 22, stiffness: 200 });
-      backdropOpacity.value = withTiming(1, { duration: DURATION });
+      translateX.value = withTiming(0, { duration: 0 });
+      backdropOpacity.value = withTiming(1, { duration: 0 });
     } else {
       translateX.value = withTiming(-SIDEBAR_WIDTH, {
-        duration: 220,
+        duration: 0,
         easing: Easing.in(Easing.cubic),
       });
-      backdropOpacity.value = withTiming(0, { duration: 200 });
+      backdropOpacity.value = withTiming(0, { duration: 0 });
     }
   }, [isOpen]);
 
@@ -147,8 +188,14 @@ export function Sidebar() {
   function handleNav(item: NavItem) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     closeSidebar();
-    if (item.path) {
+    if (!item.path) return;
+    // Tab-group routes must use push; replace into a tab group from a
+    // Stack screen triggers expo-router's "Go to home screen" fallback.
+    const isTabRoute = item.path === "/" || item.path.startsWith("/(tabs)");
+    if (isTabRoute) {
       router.push(item.path as any);
+    } else {
+      router.replace(item.path as any);
     }
   }
 
@@ -180,14 +227,11 @@ export function Sidebar() {
         {/* Header */}
         <View style={styles.drawerHeader}>
           <View style={styles.brandRow}>
-            <LinearGradient
-              colors={[Colors.accent, Colors.accentDim]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+            <Image
+              source={require("@/assets/images/panther.jpg")}
               style={styles.brandIcon}
-            >
-              <Ionicons name="flash" size={15} color="#000" />
-            </LinearGradient>
+              resizeMode="cover"
+            />
             <View>
               <Text style={styles.brandName}>PantherPOS</Text>
               <Text style={styles.brandSub}>Point of Sale</Text>
@@ -204,12 +248,30 @@ export function Sidebar() {
         {/* Business Card */}
         <View style={styles.businessCard}>
           <View style={styles.businessAvatar}>
-            <Text style={styles.businessAvatarText}>PS</Text>
+            <Image
+              source={require("@/assets/images/panther.jpg")}
+              style={styles.businessAvatarImage}
+              resizeMode="cover"
+            />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.bizName}>Panther Store</Text>
-            <Text style={styles.bizSub}>GSTIN: 29ABCDE1234F1Z5</Text>
-          </View>
+          <Pressable 
+            onPress={() => {
+                if (user?.role === "ADMIN") {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    // In a real app, this would open a Store Selection Modal
+                    alert("Store Switcher: Coming Soon for Multi-branch Support");
+                }
+            }}
+            style={({ pressed }) => [
+                { flex: 1, opacity: (pressed && user?.role === "ADMIN") ? 0.7 : 1 }
+            ]}
+          >
+            <Text style={styles.bizName}>{activeStore?.name || "Panther Store"}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={styles.bizSub}>GSTIN: {activeStore?.gstNumber || "Not Set"}</Text>
+                {user?.role === "ADMIN" && <Ionicons name="chevron-down" size={12} color={Colors.textMuted} />}
+            </View>
+          </Pressable>
           <View style={styles.onlineBadge}>
             <View style={styles.onlineDot} />
             <Text style={styles.onlineText}>Live</Text>
@@ -217,7 +279,7 @@ export function Sidebar() {
         </View>
 
         {/* Nav Items */}
-        <View style={styles.navList}>
+        <ScrollView style={styles.navList} showsVerticalScrollIndicator={false}>
           {NAV_ITEMS.map((item) => (
             <View key={item.id}>
               {item.dividerBefore && <View style={styles.navDivider} />}
@@ -228,7 +290,8 @@ export function Sidebar() {
               />
             </View>
           ))}
-        </View>
+          <View style={{ height: 40 }} />
+        </ScrollView>
 
         {/* Footer */}
         <View style={styles.drawerFooter}>
@@ -243,7 +306,7 @@ export function Sidebar() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.7)",
@@ -254,7 +317,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: SIDEBAR_WIDTH,
-    backgroundColor: "#0E0E16",
+    backgroundColor: Colors.bgCard,
     borderRightWidth: 1,
     borderRightColor: Colors.borderLight,
   },
@@ -323,14 +386,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accentSoft,
     borderWidth: 1,
     borderColor: Colors.accent + "35",
-    alignItems: "center",
-    justifyContent: "center",
+    overflow: "hidden",
   },
-  businessAvatarText: {
-    fontFamily: "DMSans_700Bold",
-    fontSize: 14,
-    color: Colors.accent,
-    letterSpacing: -0.5,
+  businessAvatarImage: {
+    width: "100%",
+    height: "100%",
   },
   bizName: {
     fontFamily: "DMSans_600SemiBold",

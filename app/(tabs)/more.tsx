@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import { MenuButton } from "@/components/Sidebar";
 
 interface MenuItemProps {
@@ -23,40 +23,42 @@ interface MenuItemProps {
   badge?: string;
 }
 
-function MenuItem({ icon, label, sub, color, onPress, badge }: MenuItemProps) {
-  return (
-    <Pressable
-      onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress();
-      }}
-      style={({ pressed }) => [styles.menuItem, { opacity: pressed ? 0.75 : 1 }]}
-    >
-      <View style={[styles.menuIcon, { backgroundColor: color + "20" }]}>
-        <Ionicons name={icon as any} size={22} color={color} />
-      </View>
-      <View style={styles.menuText}>
-        <Text style={styles.menuLabel}>{label}</Text>
-        <Text style={styles.menuSub}>{sub}</Text>
-      </View>
-      {badge && (
-        <View style={[styles.menuBadge, { backgroundColor: Colors.redSoft }]}>
-          <Text style={[styles.menuBadgeText, { color: Colors.red }]}>{badge}</Text>
-        </View>
-      )}
-      <Ionicons name="chevron-forward" size={16} color={Colors.textMuted} />
-    </Pressable>
-  );
-}
-
-function SectionHeader({ title }: { title: string }) {
-  return <Text style={styles.sectionHeader}>{title}</Text>;
-}
-
 export default function MoreScreen() {
+  const { colors: Colors } = useTheme();
+  const styles = createStyles(Colors);
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : 0;
+
+  function MenuItem({ icon, label, sub, color, onPress, badge }: MenuItemProps) {
+    return (
+      <Pressable
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress();
+        }}
+        style={({ pressed }) => [styles.menuItem, { opacity: pressed ? 0.75 : 1 }]}
+      >
+        <View style={[styles.menuIcon, { backgroundColor: color + "20" }]}>
+          <Ionicons name={icon as any} size={22} color={color} />
+        </View>
+        <View style={styles.menuText}>
+          <Text style={styles.menuLabel}>{label}</Text>
+          <Text style={styles.menuSub}>{sub}</Text>
+        </View>
+        {badge && (
+          <View style={[styles.menuBadge, { backgroundColor: Colors.redSoft }]}>
+            <Text style={[styles.menuBadgeText, { color: Colors.red }]}>{badge}</Text>
+          </View>
+        )}
+        <Ionicons name="chevron-forward" size={16} color={Colors.textMuted} />
+      </Pressable>
+    );
+  }
+
+  function SectionHeader({ title }: { title: string }) {
+    return <Text style={styles.sectionHeader}>{title}</Text>;
+  }
 
   return (
     <View style={[styles.container, { paddingBottom: bottomPad }]}>
@@ -72,18 +74,34 @@ export default function MoreScreen() {
         <SectionHeader title="Finance" />
         <View style={styles.menuGroup}>
           <MenuItem
+            icon="receipt-outline"
+            label="Sales History"
+            sub="View and reprint past invoices"
+            color={Colors.blue}
+            onPress={() => router.push("/sales-history")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
             icon="calculator"
             label="Accounting"
             sub="P&L, Balance Sheet, Vouchers"
-            color={Colors.blue}
+            color={Colors.purple}
             onPress={() => router.push("/accounting")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="cash-outline"
+            label="Expense Entry"
+            sub="Record daily petty cash and expenses"
+            color={Colors.red}
+            onPress={() => router.push("/expense-entry")}
           />
           <View style={styles.menuDivider} />
           <MenuItem
             icon="wallet"
             label="Cash Management"
             sub="Drawer sessions, EOD"
-            color={Colors.purple}
+            color={Colors.green}
             onPress={() => router.push("/cash")}
           />
           <View style={styles.menuDivider} />
@@ -91,7 +109,7 @@ export default function MoreScreen() {
             icon="bar-chart"
             label="Reports"
             sub="Sales, GST, Profit & Loss"
-            color={Colors.green}
+            color={Colors.accent}
             onPress={() => router.push("/reports")}
           />
         </View>
@@ -99,18 +117,83 @@ export default function MoreScreen() {
         <SectionHeader title="Operations" />
         <View style={styles.menuGroup}>
           <MenuItem
+            icon="people-outline"
+            label="Staff & Attendance"
+            sub="Manage employees, roles, and salaries"
+            color={Colors.purple}
+            onPress={() => router.push("/staff")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="business-outline"
+            label="Suppliers"
+            sub="Manage vendors and outstanding balances"
+            color={Colors.blue}
+            onPress={() => router.push("/suppliers")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="document-text-outline"
+            label="Purchase Orders"
+            sub="Create and track supplier POs"
+            color={Colors.accent}
+            onPress={() => router.push("/purchase-orders")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="cube-outline"
+            label="Stocktake Audit"
+            sub="Perform physical inventory counts"
+            color={Colors.green}
+            onPress={() => router.push("/stocktake")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="pricetags-outline"
+            label="Price Management"
+            sub="Update selling prices and margins"
+            color={Colors.purple}
+            onPress={() => router.push("/price-update")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="barcode-outline"
+            label="Barcode & Labels"
+            sub="Print custom product stickers"
+            color={Colors.red}
+            onPress={() => router.push("/barcodes")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="copy-outline"
+            label="Label Templates"
+            sub="Design sticker shapes and fields"
+            color={Colors.blue}
+            onPress={() => router.push("/labels")}
+          />
+        </View>
+        <View style={styles.menuGroup}>
+          <MenuItem
             icon="megaphone"
-            label="Marketing"
+            label="Marketing & Catalogue"
             sub="Campaigns, offers, broadcasts"
-            color={Colors.accentDim}
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            color={Colors.textPrimary}
+            onPress={() => router.push("/marketing")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="pricetag-outline"
+            label="Coupons & Promos"
+            sub="Manage discount codes and limits"
+            color={Colors.red}
+            onPress={() => router.push("/promotions")}
           />
           <View style={styles.menuDivider} />
           <MenuItem
             icon="notifications"
             label="Notifications"
             sub="Alerts & compliance warnings"
-            color={Colors.red}
+            color={Colors.accentDim}
             onPress={() => router.push("/notifications")}
             badge="3"
           />
@@ -131,7 +214,23 @@ export default function MoreScreen() {
             label="Settings"
             sub="Theme, hardware, preferences"
             color={Colors.textSecondary}
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            onPress={() => router.push("/settings")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="shield-checkmark-outline"
+            label="Audit Logs"
+            sub="View system events and security logs"
+            color={Colors.textSecondary}
+            onPress={() => router.push("/audit-logs")}
+          />
+          <View style={styles.menuDivider} />
+          <MenuItem
+            icon="book-outline"
+            label="Features"
+            sub="Detailed mobile app feature documentation"
+            color={Colors.purple}
+            onPress={() => router.push("/features")}
           />
         </View>
 
@@ -147,7 +246,10 @@ export default function MoreScreen() {
         {/* AI Assistant Banner */}
         <Pressable
           style={({ pressed }) => [styles.aiBanner, { opacity: pressed ? 0.9 : 1 }]}
-          onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.push("/ai-assistant");
+          }}
         >
           <View style={styles.aiLeft}>
             <Ionicons name="sparkles" size={22} color={Colors.accent} />
@@ -166,7 +268,7 @@ export default function MoreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: "row",
